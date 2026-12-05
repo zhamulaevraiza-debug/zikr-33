@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0B0E16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Астагфируллах ×33</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Amiri+Quran&family=Lora:ital,wght@1,400;1,500&family=Montserrat:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <canvas id="bg"></canvas>
+
+    <svg id="scene" viewBox="0 0 384 848" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- heart parts (local coords ~140x200) -->
+        <path id="hp-svc" d="M14 14 C14 9 30 9 30 14 L32 70 L14 72 Z"/>
+        <path id="hp-br1" d="M52 22 L50 2 C50 0 58 0 58 2 L60 18 Z"/>
+        <path id="hp-br2" d="M64 16 L64 0 C64 -2 72 -2 72 0 L72 15 Z"/>
+        <path id="hp-br3" d="M78 17 L82 3 C83 1 89 2 89 5 L86 21 Z"/>
+        <path id="hp-ao" d="M40 70 C38 44 42 26 54 18 C66 10 84 12 92 24 C98 32 100 44 98 58 L88 58 C88 46 86 38 82 32 C76 26 66 26 60 32 C54 40 54 54 56 70 Z"/>
+        <path id="hp-pt" d="M58 78 C60 60 72 52 86 50 L118 40 C121 39 124 47 122 50 L94 62 C84 66 78 72 76 82 Z"/>
+        <path id="hp-ra" d="M10 62 C-2 74 -2 104 10 118 C20 128 36 120 38 102 L36 64 C28 56 18 56 10 62 Z"/>
+        <path id="hp-body" d="M18 70 C4 90 2 125 18 150 C34 172 62 184 86 182 C106 178 122 156 128 128 C134 100 126 74 106 62 C86 52 40 50 18 70 Z"/>
+        <path id="hp-la" d="M104 60 C116 50 130 58 126 72 C122 80 110 78 104 70 Z"/>
+        <path id="hp-ivc" d="M26 140 L42 140 L42 194 C42 198 26 198 26 194 Z"/>
+
+        <clipPath id="clipAll">
+          <use href="#hp-svc"/><use href="#hp-br1"/><use href="#hp-br2"/><use href="#hp-br3"/>
+          <use href="#hp-ao"/><use href="#hp-pt"/><use href="#hp-ra"/><use href="#hp-body"/>
+          <use href="#hp-la"/><use href="#hp-ivc"/>
+        </clipPath>
+        <clipPath id="clipBody">
+          <use href="#hp-svc"/><use href="#hp-br1"/><use href="#hp-br2"/><use href="#hp-br3"/>
+          <use href="#hp-ao"/><use href="#hp-pt"/><use href="#hp-ra"/><use href="#hp-body"/>
+          <use href="#hp-la"/>
+        </clipPath>
+        <clipPath id="clipTube"><use href="#hp-ivc"/></clipPath>
+
+        <linearGradient id="gLight" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#A3A9B4"/>
+          <stop offset=".5" stop-color="#6E7583"/>
+          <stop offset="1" stop-color="#3C4250"/>
+        </linearGradient>
+        <linearGradient id="gDark" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#3A3C44"/>
+          <stop offset=".5" stop-color="#1C1D22"/>
+          <stop offset="1" stop-color="#0E0F12"/>
+        </linearGradient>
+        <linearGradient id="gLiquid" x1="0" y1="0" x2="0" y2="1">
+          <stop id="liqTop" offset="0" stop-color="#F2EBD0"/>
+          <stop id="liqBot" offset="1" stop-color="#E8DFC0"/>
+        </linearGradient>
+        <radialGradient id="gShadeHi" cx=".32" cy=".38" r=".55">
+          <stop offset="0" stop-color="#fff" stop-opacity=".32"/>
+          <stop offset=".5" stop-color="#fff" stop-opacity=".06"/>
+          <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="gShadeEdge" cx=".48" cy=".52" r=".62">
+          <stop offset=".55" stop-color="#000" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000" stop-opacity=".55"/>
+        </radialGradient>
+        <radialGradient id="gHalo" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#F6C460" stop-opacity=".55"/>
+          <stop offset=".45" stop-color="#C8862E" stop-opacity=".18"/>
+          <stop offset="1" stop-color="#C8862E" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="gHaloCold" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#8A93A8" stop-opacity=".22"/>
+          <stop offset="1" stop-color="#8A93A8" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="gBeadDark" cx=".35" cy=".3" r=".75">
+          <stop offset="0" stop-color="#5A5D66"/>
+          <stop offset=".35" stop-color="#25282F"/>
+          <stop offset="1" stop-color="#121418"/>
+        </radialGradient>
+        <radialGradient id="gBeadGold" cx=".35" cy=".3" r=".75">
+          <stop offset="0" stop-color="#FFF1C4"/>
+          <stop offset=".3" stop-color="#F0C46A"/>
+          <stop offset=".75" stop-color="#D09A45"/>
+          <stop offset="1" stop-color="#9C6C2C"/>
+        </radialGradient>
+        <radialGradient id="gImam" cx=".35" cy=".3" r=".8">
+          <stop offset="0" stop-color="#FBE4A6"/>
+          <stop offset=".45" stop-color="#D3A852"/>
+          <stop offset="1" stop-color="#8E6A2A"/>
+        </radialGradient>
+        <radialGradient id="gDrop" cx=".5" cy=".6" r=".6">
+          <stop offset="0" stop-color="#FFFFFF"/>
+          <stop offset=".45" stop-color="#FFF4D0"/>
+          <stop offset="1" stop-color="#F0C060" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="gSoftGlow" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#FFE7A8" stop-opacity=".9"/>
+          <stop offset="1" stop-color="#FFE7A8" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="gRay" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FFF6DA" stop-opacity="0"/>
+          <stop offset=".25" stop-color="#FFF6DA" stop-opacity=".25"/>
+          <stop offset="1" stop-color="#FFF6DA" stop-opacity=".85"/>
+        </linearGradient>
+        <radialGradient id="gPartShade" cx=".34" cy=".28" r=".85">
+          <stop offset="0" stop-color="#fff" stop-opacity=".34"/>
+          <stop offset=".28" stop-color="#fff" stop-opacity=".08"/>
+          <stop offset=".55" stop-color="#000" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000" stop-opacity=".5"/>
+        </radialGradient>
+        <filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="2.2" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="fBlur2"><feGaussianBlur stdDeviation="1.4"/></filter>
+      </defs>
+
+      <g id="cam">
+        <circle id="halo" cx="190" cy="486" r="175" fill="url(#gHalo)" opacity="0"/>
+        <circle id="haloCold" cx="191" cy="440" r="190" fill="url(#gHaloCold)" opacity=".9"/>
+        <g id="rays" opacity="0"></g>
+
+        <g id="ringWrap">
+          <circle id="guide" cx="190" cy="486" r="127" fill="none" stroke="#9AA0A8" stroke-opacity=".35" stroke-width=".7"/>
+          <g id="ring">
+            <circle id="thread" cx="190" cy="486" r="127" fill="none" stroke="#3E434E" stroke-width=".8"/>
+            <g id="beads"></g>
+          </g>
+        </g>
+
+      </g>
+    </svg>
+
+    <canvas id="heartGL"></canvas>
+
+    <svg id="over" viewBox="0 0 384 848" xmlns="http://www.w3.org/2000/svg">
+      <g id="cam2">
+        <g id="pointer" opacity="0">
+          <circle cx="190" cy="334" r="1.2" fill="#C9CDD6"/>
+          <path d="M185.5 338 L190 342.5 L194.5 338" fill="none" stroke="#A8ADB6" stroke-width="1" stroke-linecap="round"/>
+          <circle id="badge" cx="190" cy="339" r="9" fill="none" stroke="#D8C08A" stroke-width=".7" opacity="0"/>
+        </g>
+        <g id="drops"></g>
+        <g id="ripples"></g>
+      </g>
+      <circle id="portalC" cx="190" cy="486" r="0" fill="#08090D" stroke="#C8CCD2" stroke-opacity=".45" stroke-width=".8"/>
+      <g id="starWrap" opacity="0">
+        <circle id="starGlow" cx="190" cy="486" r="120" fill="url(#gHalo)" opacity="0"/>
+        <circle id="starCircle" cx="192" cy="390" r="128" fill="none" stroke="#C8CCD2" stroke-opacity=".18" stroke-width=".6"/>
+        <g id="star"></g>
+      </g>
+    </svg>
+
+    <div id="ui">
+      <div id="title" class="txt title"></div>
+      <div id="calliBlock" class="hidden">
+        <div id="calli">أَسْتَغْفِرُ اللّٰهَ</div>
+        <div id="translit">АСТАГФИРУЛЛАХ</div>
+        <div id="counter"><span id="num">0</span><span id="of"> / 33</span></div>
+      </div>
+      <div id="caption" class="txt caption"></div>
+      <div id="source" class="hidden"><i></i><span>ИБН МАДЖА 4244 · АТ-ТИРМИЗИ 3334</span><i></i></div>
+      <div id="cards"></div>
+      <div id="hint">коснитесь экрана</div>
+      <div id="final" class="hidden">
+        <button id="again">Ещё 33 раза</button>
+        <button id="share">Отправить</button>
+      </div>
+      <div id="credit">3D-модель сердца: BodyParts3D © DBCLS, CC BY 4.0</div>
+    </div>
+
+    <button id="gear" aria-label="Настройки">
+      <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z M19.4 13.5l1.6 1.2-1.8 3.1-1.9-.7a7 7 0 0 1-1.9 1.1l-.3 2h-3.6l-.3-2a7 7 0 0 1-1.9-1.1l-1.9.7-1.8-3.1 1.6-1.2a7 7 0 0 1 0-2.2L3.6 9.3l1.8-3.1 1.9.7a7 7 0 0 1 1.9-1.1l.3-2h3.6l.3 2a7 7 0 0 1 1.9 1.1l1.9-.7 1.8 3.1-1.6 1.2a7 7 0 0 1 0 2.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+    </button>
+    <div id="panel" class="hidden">
+      <div class="sheet">
+        <div id="pTitle" class="ptitle">Настройки</div>
+        <div id="pDhikr" class="plabel">Зикр</div>
+        <div id="dhikrList" class="dlist"></div>
+        <div id="pLang" class="plabel">Язык</div>
+        <div id="langSeg" class="seg"></div>
+        <div id="pAnim" class="plabel">Анимация</div>
+        <div id="varList" class="vars"></div>
+        <button id="pClose" class="pclose">Закрыть</button>
+      </div>
+    </div>
+
+    <div id="sPanel" class="hidden">
+      <div class="sheet">
+        <div id="sTitle" class="ptitle">Звук</div>
+        <div class="vrow" data-k="master"><span class="vl"></span><b></b><input type="range" min="0" max="200" step="5"><button class="vplay" aria-label="▶">▶</button></div>
+        <div class="vrow" data-k="tap"><span class="vl"></span><b></b><input type="range" min="0" max="200" step="5"><button class="vplay" aria-label="▶">▶</button></div>
+        <div class="vrow" data-k="beat"><span class="vl"></span><b></b><input type="range" min="0" max="200" step="5"><button class="vplay" aria-label="▶">▶</button></div>
+        <div class="vrow" data-k="chime"><span class="vl"></span><b></b><input type="range" min="0" max="200" step="5"><button class="vplay" aria-label="▶">▶</button></div>
+        <div class="sbtns"><button id="sMute" class="pclose"></button><button id="sClose" class="pclose">Закрыть</button></div>
+      </div>
+    </div>
+
+    <div id="flash"></div>
+    <button id="mute" aria-label="Звук">
+      <svg viewBox="0 0 24 24" width="16" height="16"><path id="muteIcon" d="M4 9h4l5-4v14l-5-4H4z M16 9c1.2 1 1.2 5 0 6 M18.5 7c2.5 2.5 2.5 7.5 0 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+<script src="heart-model.js"></script>
+<script src="heart3d.js"></script>
+<script src="i18n.js"></script>
+<script src="dhikr.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
