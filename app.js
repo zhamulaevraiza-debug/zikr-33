@@ -633,7 +633,7 @@ const rain = Array.from({ length: 150 }, () => ({ x: rnd() * 400 - 8, y: rnd() *
 const horizonY = x => 690 - 5 * (1 - Math.pow((x - 192) / 200, 2));
 
 const FLOWER_COLS = [['#FFFFFF', '#F6D27A'], ['#C9B6E0', '#E9D7FF'], ['#FFFFFF', '#E6C35A'], ['#B9A3D6', '#D78FB0'], ['#FFFFFF', '#9AA0E0']];
-const stems = [];
+const stems = [], meadow = [];
 (function genGarden() {
   const r = mulberry32(77);
   const add = (x, h0, h, g0, g1, bend, flower, leaves) => {
@@ -654,6 +654,26 @@ const stems = [];
     const center = 1 - Math.abs(x - 192) / 170;
     add(x, 3 + r() * 14, 22 + r() * 70 + (1 - center) * 50, .25 + r() * .35, .7 + r() * .3, (r() - .5) * 14, r() < .7, 1 + Math.floor(r() * 3));
   }
+  // meadow: rows of grass and small flowers below the horizon, down to the bottom edge
+  // (kept apart from `stems` and drawn in batches: one stroke per row, so it stays cheap on phones)
+  const ROWS = [18, 38, 60, 84, 110, 138];
+  ROWS.forEach((off, ri) => {
+    const n = 20 + ri * 2, near = ri / (ROWS.length - 1);
+    const row = { near, w: 1 + near * .5, a: .5 + near * .5, blades: [] };
+    for (let i = 0; i < n; i++) {
+      const x = (i + r() * .9) * (392 / n) - 4, by = horizonY(x) + off;
+      const h = 10 + r() * 26 + near * 26, h0 = 3 + r() * 6 + near * 5;
+      const g0 = .08 + r() * .5, g1 = Math.min(1, g0 + .3 + r() * .3), lean = (r() - .5) * 12, ph = r() * 6.28;
+      // a tuft: one main blade (maybe with a flower) and 1-2 shorter blades fanning out
+      const blades = 2 + (r() < .5 ? 1 : 0);
+      for (let b = 0; b < blades; b++) {
+        const main = b === 0, fan = main ? 0 : (b === 1 ? -1 : 1) * (7 + r() * 8);
+        row.blades.push({ x: x + fan * .2, by, h0: h0 * (main ? 1 : .7), h: h * (main ? 1 : .45 + r() * .3), g0, g1, bend: lean + fan, ph: ph + b,
+          flower: main && r() < .35, col: FLOWER_COLS[Math.floor(r() * FLOWER_COLS.length)], fr: (2.4 + r() * 2.2) * (.55 + near * .35) });
+      }
+    }
+    meadow.push(row);
+  });
 })();
 const fireflies = Array.from({ length: 30 }, () => ({ s: Math.floor(rnd() * stems.length), dx: (rnd() - .5) * 26, dy: -rnd() * 30, ph: rnd() * 6.28, sp: 1 + rnd() * 2 }));
 
@@ -673,6 +693,11 @@ function drawBg(time, dt) {
   g.addColorStop(.55, mix(sky[1][0], sky[1][1], lift));
   g.addColorStop(1, '#090B12');
   c.fillStyle = g; c.fillRect(0, 0, 384, 848);
+  // keep the sky glowing all the way down (the garden goes to the bottom edge)
+  const bl = c.createLinearGradient(0, 640, 0, 848);
+  bl.addColorStop(0, 'rgba(0,0,0,0)');
+  bl.addColorStop(1, mix(sky[1][0], sky[1][1], lift));
+  c.globalAlpha = .55; c.fillStyle = bl; c.fillRect(0, 640, 384, 208); c.globalAlpha = 1;
 
   // stars
   for (const s of stars) {
@@ -690,15 +715,10 @@ function drawBg(time, dt) {
   }
 
   c.save(); c.translate(0, DY);
-  // ground below horizon
-  c.beginPath(); c.moveTo(0, horizonY(0));
-  for (let x = 0; x <= 384; x += 16) c.lineTo(x, horizonY(x));
-  c.lineTo(384, 848); c.lineTo(0, 848); c.closePath();
-  const gg = c.createLinearGradient(0, 690, 0, 848);
-  gg.addColorStop(0, 'rgba(8,10,16,.55)'); gg.addColorStop(1, 'rgba(5,6,10,.95)');
-  c.fillStyle = gg; c.fill();
-  c.strokeStyle = 'rgba(200,205,215,.28)'; c.lineWidth = .7;
-  c.beginPath(); for (let x = 0; x <= 384; x += 8) (x ? c.lineTo(x, horizonY(x)) : c.moveTo(x, horizonY(x))); c.stroke();
+  // no dark ground: only a soft mist where the meadow starts
+  const mg = c.createLinearGradient(0, 676, 0, 716);
+  mg.addColorStop(0, 'rgba(190,198,215,0)'); mg.addColorStop(.5, 'rgba(190,198,215,.05)'); mg.addColorStop(1, 'rgba(190,198,215,0)');
+  c.fillStyle = mg; c.fillRect(0, 676, 384, 40);
 
   // river
   if (S.river > 0) {
@@ -768,6 +788,14 @@ function drawBg(time, dt) {
     c.fillStyle = CC > 0 ? mixA('#FFFFFF', f.s.col[1], CC, .95) : 'rgba(255,250,235,.9)';
     c.beginPath(); c.arc(f.x, f.y, Math.max(.6, r * .22), 0, 6.283); c.fill();
   }
+  // meadow below the horizon: redrawn into its own layer every 3rd frame (it moves slowly), pasted every frame
+  if (mK !== scaleK) { mCan.width = Math.round(384 * scaleK); mCan.height = Math.round(M_H * scaleK); mCtx = mCan.getContext('2d'); mK = scaleK; mFrame = 0; }
+  if (mFrame++ % 3 === 0) {
+    mCtx.setTransform(1, 0, 0, 1, 0, 0); mCtx.clearRect(0, 0, mCan.width, mCan.height);
+    mCtx.setTransform(scaleK, 0, 0, scaleK, 0, -M_TOP * scaleK);
+    drawMeadow(mCtx, time, G, CC);
+  }
+  c.drawImage(mCan, 0, M_TOP, 384, M_H);
   // fireflies
   if (G > .5) {
     const fa = clamp((G - .5) * 3, 0, 1);
@@ -795,6 +823,48 @@ function drawBg(time, dt) {
   const v = c.createRadialGradient(192, 430 + DY, 180, 192, 430 + DY, 560);
   v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)');
   c.fillStyle = v; c.fillRect(0, 0, 384, 848);
+}
+const mCan = document.createElement('canvas'), M_TOP = 630, M_H = 848 - DY - 630;
+let mCtx = null, mK = 0, mFrame = 0;
+function drawMeadow(c, time, G, CC) {
+  const mFlowers = [];
+  for (const row of meadow) {
+    const pl = beatEvents.length ? pulseAt(time - .25 - row.near * .15) * .6 : 0;
+    let gSum = 0;
+    c.beginPath();
+    for (const b of row.blades) {
+      const grow = clamp((G - b.g0) / (b.g1 - b.g0), 0, 1);
+      gSum += grow;
+      const L = b.h0 + (b.h - b.h0) * easeInOut(grow);
+      const sway = Math.sin(time * .8 + b.ph) * (1 + L * .01) + pl * (b.x < CX ? -1 : 1) * (L / 40);
+      const x1 = b.x + b.bend * (L / b.h) + sway, y1 = b.by - L;
+      c.moveTo(b.x, b.by); c.quadraticCurveTo(b.x + b.bend * .3 * (L / b.h), b.by - L * .55, x1, y1);
+      if (b.flower && grow > .92) mFlowers.push({ b, x: x1, y: y1, a: clamp((grow - .92) / .08, 0, 1), pl });
+    }
+    const gm = gSum / row.blades.length;
+    c.strokeStyle = mix('#8F96A6', '#7FA49A', gm * .7);
+    c.globalAlpha = Math.min(1, (.38 + .22 * gm + .15 * pl) * row.a);
+    c.lineWidth = (.7 + .2 * pl) * row.w;
+    c.stroke();
+  }
+  c.globalAlpha = 1;
+  for (const f of mFlowers) {
+    const tw = .65 + .35 * Math.sin(time * 1.7 + f.b.ph) + .8 * f.pl;
+    const r = f.b.fr * f.a * (1 + .22 * f.pl);
+    c.fillStyle = hexA(CC > 0 ? f.b.col[1] : '#FFFFFF', .16 * tw * f.a);
+    c.beginPath(); c.arc(f.x, f.y, r * 2.2, 0, 6.283); c.fill();
+    c.strokeStyle = CC > 0 ? mixA('#FFFFFF', f.b.col[0], CC, .85) : 'rgba(235,238,245,.8)';
+    c.lineWidth = .5;
+    c.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = k * Math.PI / 3 + f.b.ph, ex = f.x + Math.cos(a) * r * .55, ey = f.y + Math.sin(a) * r * .55;
+      c.moveTo(ex + Math.cos(a) * r * .45, ey + Math.sin(a) * r * .45);
+      c.ellipse(ex, ey, r * .45, r * .25, a, 0, 6.283);
+    }
+    c.stroke();
+    c.fillStyle = CC > 0 ? mixA('#FFFFFF', f.b.col[1], CC, .95) : 'rgba(255,250,235,.9)';
+    c.beginPath(); c.arc(f.x, f.y, Math.max(.6, r * .22), 0, 6.283); c.fill();
+  }
 }
 const STEM_TRAVEL = 1.0;                       // seconds for a pulse to climb a stem
 // strength (0..1) of the travelling pulse at position u (0 = root, 1 = top) of a stem

@@ -82,7 +82,7 @@ body { font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif; color: #E6E7EB;
   color: rgba(200,204,214,.45); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 5; }
 #mute.off { color: rgba(200,204,214,.25); }
 
-#credit { position: absolute; left: 0; width: 384px; bottom: calc(2px + var(--safeB, 0px)); text-align: center; font-size: 5.5px; letter-spacing: .08em; color: rgba(160,166,178,.35); }
+#credit { position: absolute; left: 0; width: 384px; bottom: calc(2px + var(--safeB, 0px)); text-align: center; font-size: 5.5px; letter-spacing: .08em; color: rgba(160,166,178,.5); text-shadow: 0 0 3px #090B12, 0 0 6px #090B12; }
 
 /* ---------- settings ---------- */
 #gear { position: absolute; left: 10px; top: calc(14px + var(--safeT, 0px)); width: 30px; height: 30px; border-radius: 15px; border: none; background: rgba(255,255,255,.04);
