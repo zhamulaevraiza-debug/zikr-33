@@ -61,6 +61,14 @@ body { font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif; color: #E6E7EB;
 .card .tr .w.ph { opacity: .25; filter: blur(5px); color: #cfcfcf; }
 .card .tr .w.on { opacity: 1; filter: none; color: inherit; }
 .card .tr .w.gold.on { color: var(--accent); }
+.card .tr .w.cm.on { color: #A3A8B1; font-style: normal; font-size: .9em; }   /* tafsir words added to the ayah */
+.card .tlabel { position: relative; margin: -2px 0 6px; text-align: center; font-family: 'Montserrat', sans-serif; font-size: 5.4px; letter-spacing: .28em; font-weight: 600; color: #7E848E; }
+.card .cnext { position: absolute; left: 50%; top: calc(100% + 14px); transform: translateX(-50%); height: 28px; padding: 0 18px; border-radius: 14px;
+  border: .7px solid rgba(200,204,214,.35); background: rgba(14,18,24,.78); color: #E8E6E0; cursor: pointer; opacity: 0; transition: opacity .5s;
+  font-family: 'Montserrat', sans-serif; font-size: 8.4px; letter-spacing: .24em; font-weight: 600; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.card .cnext.on { opacity: 1; animation: cnextPulse 2.4s ease-in-out 1.2s infinite; }
+.card .cnext:active { background: var(--accentGlow); }
+@keyframes cnextPulse { 0%,100% { border-color: rgba(200,204,214,.35); } 50% { border-color: var(--accent); } }
 .card .fadein { opacity: 0; filter: blur(5px); transition: opacity .5s, filter .5s; }
 .card .fadein.on { opacity: 1; filter: none; }
 .card .spark { position: absolute; right: -3px; bottom: -3px; width: 7px; height: 7px; opacity: 0; transition: opacity .6s .4s; }

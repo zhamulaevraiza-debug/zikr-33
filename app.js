@@ -91,21 +91,21 @@ refreshAR();
 const CAPTIONS = () => { const t = T(); return [t.cap1, t.cap2, t.cap3, t.cap4]; };
 const capFor = n => n <= 4 ? 0 : n <= 14 ? 1 : n <= 22 ? 2 : n <= 32 ? 3 : -1;
 // card height from its content (2 Arabic lines + 4 translation lines = 206)
-const cardH = (nAr, nTr, quran) => (quran ? 74 : 80) + (quran ? 30 : 29) * nAr + 18 * nTr;
+const cardH = (nAr, nTr, quran, label) => (quran ? 74 : 80) + (quran ? 30 : 29) * nAr + 18 * nTr + (label ? 15 : 0);
 const CARDS = () => {
   const t = T(), d = dhikrData(dhikr);
   if (!d) return {
     ayahs: [
-      { top: 170, h: 206, head: t.ayah1Head, ar: AR.ayah1, tr: t.ayah1Tr, quran: true, rain: true },
-      { top: 170, h: 206, head: t.ayah2Head, ar: AR.ayah2, tr: t.ayah2Tr, quran: true, river: true },
+      { top: 170, h: cardH(AR.ayah1.length, t.ayah1Tr.length, true, t.tafsirLabel), head: t.ayah1Head, label: t.tafsirLabel, ar: AR.ayah1, tr: t.ayah1Tr, quran: true, rain: true },
+      { top: 170, h: cardH(AR.ayah2.length, t.ayah2Tr.length, true, t.tafsirLabel), head: t.ayah2Head, label: t.tafsirLabel, ar: AR.ayah2, tr: t.ayah2Tr, quran: true, river: true },
     ],
-    hadith: { top: 176, h: 212, head: t.hadithHead, ar: AR.hadith, tr: t.hadithTr, warm: true },
+    hadith: { top: 176, h: cardH(AR.hadith.length, t.hadithTr.length, false), head: t.hadithHead, ar: AR.hadith, tr: t.hadithTr, warm: true },
   };
   const ay = t.ayahs || [], n = AR.ayahs.length;
   return {
     ayahs: AR.ayahs.map((ar, i) => {
       const tr = (ay[i] && ay[i].tr) || [];
-      return { top: 170, h: cardH(ar.length, tr.length, true), head: (ay[i] && ay[i].head) || '', ar, tr, quran: true, river: i === n - 1 };
+      return { top: 170, h: cardH(ar.length, tr.length, true, t.tafsirLabel), head: (ay[i] && ay[i].head) || '', label: t.tafsirLabel, ar, tr, quran: true, river: i === n - 1 };
     }),
     hadith: { top: 176, h: cardH(AR.hadith.length, (t.hadith && t.hadith.tr || []).length, false), head: t.hadith && t.hadith.head || '', ar: AR.hadith, tr: t.hadith && t.hadith.tr || [], warm: true },
   };
@@ -189,7 +189,7 @@ let scaleK = 1;
 const safeProbe = document.createElement('div');
 safeProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
 document.body.appendChild(safeProbe);
-const APP_VERSION = '5.13-b';
+const APP_VERSION = '5.14';
 const STANDALONE = /[?&]app\b/.test(location.search) || navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 if (STANDALONE) document.documentElement.classList.add('standalone');
 const viewportEl = $('viewport');
@@ -315,21 +315,32 @@ function buildWords(el, lines, lineClass = 'line') {
   el.classList.remove('fadeout');
   el.innerHTML = '';
   const words = [];
+  let cmOpen = false, goldOpen = false;                                  // a [tafsir] part may continue on the next line
   for (const line of lines) {
     const ln = document.createElement('span'); ln.className = lineClass;
     if (typeof line === 'object' && line.cls) ln.classList.add(...line.cls.split(' '));
-    const text = typeof line === 'object' ? line.t : line;
-    const parts = text.split(/(\{[^}]*\})/).filter(Boolean);
+    let text = typeof line === 'object' ? line.t : line;
+    if (cmOpen) text = '[⁠' + text;                 // ⁠ = continues: no bracket drawn on this side
+    cmOpen = text.lastIndexOf('[') > text.lastIndexOf(']');
+    if (cmOpen) text += '⁠]';
+    if (goldOpen) text = '{' + text;                   // so may an {accent} part
+    goldOpen = text.lastIndexOf('{') > text.lastIndexOf('}');
+    if (goldOpen) text += '}';
+    const parts = text.split(/(\{[^}]*\}|\[[^\]]*\])/).filter(Boolean);
     let first = true;
     for (const part of parts) {
-      const gold = part.startsWith('{');
-      const t = gold ? part.slice(1, -1) : part;
+      const gold = part.startsWith('{'), cm = part.startsWith('[');
+      const t = (gold || cm) ? part.slice(1, -1) : part;
       const ws = t.split(/\s+/).filter(Boolean);
+      if (!ws.length) { if (!first && t) ln.appendChild(document.createTextNode(' ')); first = false; continue; }   // a lone space between parts
       const lead = /^\s/.test(t), trail = /\s$/.test(t);
       if (lead && !first) ln.appendChild(document.createTextNode(' '));
       ws.forEach((w, i) => {
         if (i > 0) ln.appendChild(document.createTextNode(' '));
-        const s = document.createElement('span'); s.className = 'w' + (gold ? ' gold' : ''); s.textContent = w;
+        const s = document.createElement('span'); s.className = 'w' + (gold ? ' gold' : '') + (cm ? ' cm' : '');
+        const w0 = w.replace(/⁠/g, '');
+        s.textContent = cm ? (i === 0 && !w.startsWith('⁠') ? '(' : '') + w0 + (i === ws.length - 1 && !w.endsWith('⁠') ? ')' : '') : w0;
+        if (!w0) return;
         ln.appendChild(s); words.push(s);
       });
       if (trail) ln.appendChild(document.createTextNode(' '));
@@ -357,6 +368,7 @@ async function typeInFit(el, lines, step, placeholder, maxW) {
   fitLines(el, maxW);
   await wait(30);
   for (let i = 0; i < words.length; i++) {
+    if (cardSkip) { words.forEach(w => { w.classList.remove('ph'); w.classList.add('on'); }); break; }   // tapped: show the rest at once
     if (placeholder && words[i + 1]) words[i + 1].classList.add('ph');
     words[i].classList.add('on');
     await wait(step);
@@ -395,6 +407,25 @@ async function syncCaption() {
 }
 
 /* cards */
+// the Quran / hadith cards wait for the reader: a tap while typing shows the whole text, then «Далее» goes on
+let cardSkip = false, cardNext = null;
+function cardTap() {
+  if (cardNext) { const f = cardNext; cardNext = null; f(); return true; }
+  if (S.phase === 'finale') { cardSkip = true; return true; }
+  return false;
+}
+function waitNext(c) {
+  const id = runId;
+  return new Promise((res, rej) => {
+    const b = document.createElement('button');
+    b.className = 'cnext'; b.type = 'button'; b.textContent = T().next;
+    ['pointerdown', 'pointerup'].forEach(ev => b.addEventListener(ev, e => e.stopPropagation()));
+    b.addEventListener('click', e => { e.stopPropagation(); cardTap(); });
+    c.appendChild(b); void b.offsetWidth; b.classList.add('on');
+    const t = setInterval(() => { if (id !== runId) { clearInterval(t); cardNext = null; rej(ABORT); } }, 250);
+    cardNext = () => { clearInterval(t); Sound.init(); res(); };
+  });
+}
 function makeCard(def) {
   const c = document.createElement('div');
   c.className = 'card';
@@ -412,6 +443,7 @@ function makeCard(def) {
     <div class="head fadein">${def.head}</div>
     <div class="ar fadein${def.quran ? ' quran' : ''}">${def.ar.map(l => `<span class="ln">${l}</span>`).join('')}</div>
     <div class="div fadein"></div>
+    ${def.label ? `<div class="tlabel fadein">${def.label}</div>` : ''}
     <div class="tr"></div>
     <svg class="spark" viewBox="-5 -5 10 10"><path d="M0 -5 L1 -1 L5 0 L1 1 L0 5 L-1 1 L-5 0 L-1 -1 Z" fill="${col}"/></svg>`;
   cardsEl.appendChild(c);
@@ -423,6 +455,7 @@ function makeCard(def) {
   return c;
 }
 async function playCard(def, wordStep, holdMs, extra) {
+  cardSkip = false; cardNext = null;
   const c = makeCard(def);
   void c.offsetWidth;
   c.classList.add('show');
@@ -437,7 +470,9 @@ async function playCard(def, wordStep, holdMs, extra) {
   const fs = trEl.style.fontSize; trEl.innerHTML = '';
   if (fs) trEl.dataset.fs = fs;
   await typeInFit(trEl, def.tr, wordStep, true, 278);
-  await wait(holdMs);
+  cardSkip = false;
+  await wait(350);
+  await waitNext(c);
   c.style.opacity = '0'; c.style.filter = 'blur(6px)';
   await wait(480);
   c.remove();
@@ -1452,15 +1487,16 @@ $('share').addEventListener('click', async e => {
 stage.addEventListener('pointerdown', e => {
   if (e.button && e.button !== 0) return;
   if (brandIsOpen()) { setBrand(false); return; }   // a tap beside the open company card just closes it
+  if (cardTap()) return;
   Sound.init();
   count();
 });
-addEventListener('keydown', e => { if (e.target.closest && e.target.closest('#brand, #brandCard')) return; if (e.code === 'Escape' && brandIsOpen()) { setBrand(false); return; } if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); Sound.init(); count(); } });
+addEventListener('keydown', e => { if (e.target.closest && e.target.closest('#brand, #brandCard')) return; if (e.code === 'Escape' && brandIsOpen()) { setBrand(false); return; } if ((e.code === 'Space' || e.code === 'Enter') && S.phase === 'finale') { e.preventDefault(); cardTap(); return; } if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); Sound.init(); count(); } });
 
 /* start once fonts are ready (or after a short timeout) */
 let started = false;
 function start() { if (started) return; started = true; applyTexts(); applyVariant(); guard(intro()); }
 if (document.fonts && document.fonts.ready) { document.fonts.ready.then(start); setTimeout(start, 1500); } else start();
 
-window.__istighfar = { get S() { return S; }, get beat() { return { val: beatVal, events: beatEvents.length, bpm: bpmNow() }; }, count, restart };
+window.__istighfar = { get S() { return S; }, get beat() { return { val: beatVal, events: beatEvents.length, bpm: bpmNow() }; }, count, restart, CARDS, makeCard, buildWords, fitLines };
 })();
