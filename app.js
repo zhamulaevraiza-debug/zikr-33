@@ -189,7 +189,8 @@ let scaleK = 1;
 const safeProbe = document.createElement('div');
 safeProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
 document.body.appendChild(safeProbe);
-const STANDALONE = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+const APP_VERSION = '5.12-c';
+const STANDALONE = /[?&]app\b/.test(location.search) || navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 if (STANDALONE) document.documentElement.classList.add('standalone');
 const viewportEl = $('viewport');
 let diagText = '';
@@ -205,11 +206,14 @@ function layout() {
   const cs = getComputedStyle(safeProbe);
   const dbg = /[?&]safe=(\d+),(\d+)/.exec(location.search);       // ?safe=47,34 simulates an iPhone for testing
   let insT = dbg ? +dbg[1] : parseFloat(cs.paddingTop) || 0, insB = dbg ? +dbg[2] : parseFloat(cs.paddingBottom) || 0;
-  // Home Screen app drawn under a translucent status bar, but iOS reported no insets: use typical iPhone values
+  // Home Screen app (iOS 26): the status bar and the home indicator get blurred / dark edge bands that are
+  // taller than the reported insets (and the insets may even be reported as 0) -> keep controls well clear
   let fb = '';
-  const tall = Math.max(screen.height, screen.width) >= 812;     // Face ID iPhones (notch / Dynamic Island)
-  if (STANDALONE && !dbg && insT === 0 && box.top <= 0) { insT = Math.max(screen.height, screen.width) >= 852 ? 59 : tall ? 47 : 20; fb += 'T'; }
-  if (STANDALONE && !dbg && insB === 0 && tall) { insB = 21; fb += 'B'; }
+  if (STANDALONE) {
+    const long = Math.max(screen.height, screen.width);
+    const barT = long >= 852 ? 59 : long >= 812 ? 47 : 20, barB = long >= 812 ? 34 : 0;
+    insT = Math.max(insT, barT) + 30; insB = Math.max(insB, barB) + 36; fb = 'E';
+  }
   const top = box.top + oy;
   const safeT = Math.max(0, insT - top) / s;
   const safeB = Math.max(0, insB - oy) / s;
@@ -218,7 +222,7 @@ function layout() {
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   scaleK = Math.min(s * dpr, 4);
   canvas.width = Math.round(384 * scaleK); canvas.height = Math.round(848 * scaleK);
-  diagText = `${Math.round(W)}×${Math.round(H)}@${Math.round(box.top)} · ${innerWidth}×${innerHeight} · scr ${screen.width}×${screen.height} · ins ${Math.round(insT)}/${Math.round(insB)}${fb ? ' ' + fb : ''} · ${STANDALONE ? 'app' : 'web'} · s${s.toFixed(3)}`;
+  diagText = `${Math.round(W)}×${Math.round(H)}@${Math.round(box.top)} · ${innerWidth}×${innerHeight} · scr ${screen.width}×${screen.height} · ins ${Math.round(insT)}/${Math.round(insB)}${fb ? ' ' + fb : ''} · ${STANDALONE ? 'app' : 'web'} · s${s.toFixed(3)} · v${APP_VERSION}`;
   const dg = document.getElementById('diag'); if (dg) dg.textContent = diagText;
 }
 addEventListener('resize', layout); layout();
