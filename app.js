@@ -189,23 +189,43 @@ let scaleK = 1;
 const safeProbe = document.createElement('div');
 safeProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
 document.body.appendChild(safeProbe);
+const STANDALONE = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+if (STANDALONE) document.documentElement.classList.add('standalone');
+const viewportEl = $('viewport');
+let diagText = '';
 function layout() {
-  const s = Math.min(innerWidth / 384, innerHeight / 848);
-  stage.style.transform = `scale(${s}) translate(-192px,-424px)`;
+  // size AND position come from the same, really visible box (iOS 26 Home Screen apps can report
+  // innerHeight and the fixed viewport differently), so the scene is never cut off
+  const box = viewportEl.getBoundingClientRect();
+  const W = box.width || innerWidth, H = box.height || innerHeight;
+  const s = Math.min(W / 384, H / 848);
+  const ox = (W - 384 * s) / 2, oy = (H - 848 * s) / 2;
+  stage.style.transform = `translate(${ox.toFixed(2)}px,${oy.toFixed(2)}px) scale(${s})`;
   // the stage fills the screen; keep buttons and the bottom bar out of the status bar / home indicator
   const cs = getComputedStyle(safeProbe);
   const dbg = /[?&]safe=(\d+),(\d+)/.exec(location.search);       // ?safe=47,34 simulates an iPhone for testing
-  const stageTop = (innerHeight - 848 * s) / 2;
-  const insT = dbg ? +dbg[1] : parseFloat(cs.paddingTop) || 0, insB = dbg ? +dbg[2] : parseFloat(cs.paddingBottom) || 0;
-  const safeT = Math.max(0, insT - stageTop) / s;
-  const safeB = Math.max(0, insB - stageTop) / s;
+  let insT = dbg ? +dbg[1] : parseFloat(cs.paddingTop) || 0, insB = dbg ? +dbg[2] : parseFloat(cs.paddingBottom) || 0;
+  // Home Screen app drawn under a translucent status bar, but iOS reported no insets: use typical iPhone values
+  let fb = '';
+  const tall = Math.max(screen.height, screen.width) >= 812;     // Face ID iPhones (notch / Dynamic Island)
+  if (STANDALONE && !dbg && insT === 0 && box.top <= 0) { insT = Math.max(screen.height, screen.width) >= 852 ? 59 : tall ? 47 : 20; fb += 'T'; }
+  if (STANDALONE && !dbg && insB === 0 && tall) { insB = 21; fb += 'B'; }
+  const top = box.top + oy;
+  const safeT = Math.max(0, insT - top) / s;
+  const safeB = Math.max(0, insB - oy) / s;
   stage.style.setProperty('--safeT', safeT.toFixed(1) + 'px');
   stage.style.setProperty('--safeB', safeB.toFixed(1) + 'px');
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   scaleK = Math.min(s * dpr, 4);
   canvas.width = Math.round(384 * scaleK); canvas.height = Math.round(848 * scaleK);
+  diagText = `${Math.round(W)}×${Math.round(H)}@${Math.round(box.top)} · ${innerWidth}×${innerHeight} · scr ${screen.width}×${screen.height} · ins ${Math.round(insT)}/${Math.round(insB)}${fb ? ' ' + fb : ''} · ${STANDALONE ? 'app' : 'web'} · s${s.toFixed(3)}`;
+  const dg = document.getElementById('diag'); if (dg) dg.textContent = diagText;
 }
 addEventListener('resize', layout); layout();
+if (window.visualViewport) visualViewport.addEventListener('resize', layout);
+addEventListener('orientationchange', () => setTimeout(layout, 300));
+addEventListener('pageshow', layout);
+[250, 1000, 2500].forEach(t => setTimeout(() => { layout(); dispatchEvent(new Event('resize')); }, t));   // iOS reports the final size late
 
 /* ============================ build ring ============================ */
 const beadsG = $('beads');
@@ -1365,6 +1385,14 @@ function paintBar() {
   });
 }
 ['pointerdown', 'click'].forEach(ev => dbar.addEventListener(ev, e => e.stopPropagation()));
+// Duba Clean: the logo opens a WhatsApp chat with a ready greeting; tapping it must not count a dhikr
+const BRAND_WA = 'https://wa.me/79679481000?text=' + encodeURIComponent('Здравствуйте! Хочу заказать чистку ковров.');
+for (const id of ['brand', 'brandCard']) {
+  const a = $(id); if (!a) continue;
+  a.href = BRAND_WA;
+  ['pointerdown', 'pointerup', 'click'].forEach(ev => a.addEventListener(ev, e => e.stopPropagation()));
+  a.addEventListener('click', () => setTimeout(() => a.blur(), 0));
+}
 function openPanel() { if (sPanelOpen) closeSoundPanel(); panelOpen = true; paintPanel(); panel.classList.remove('hidden'); }
 function closePanel() { panelOpen = false; panel.classList.add('hidden'); }
 ['pointerdown', 'click'].forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
@@ -1409,7 +1437,7 @@ stage.addEventListener('pointerdown', e => {
   Sound.init();
   count();
 });
-addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); Sound.init(); count(); } });
+addEventListener('keydown', e => { if (e.target.closest && e.target.closest('#brand, #brandCard')) return; if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); Sound.init(); count(); } });
 
 /* start once fonts are ready (or after a short timeout) */
 let started = false;
