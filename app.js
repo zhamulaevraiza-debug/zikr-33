@@ -57,6 +57,7 @@ const CX = 190, CY = 486, R = 127;           // ring (bigger, heart never covers
 const POS = 34, STEP = 360 / POS;             // 33 beads + imam
 const GL_L = 60, GL_T = CY - 140, GL_W = 260, GL_H = 280;   // heart WebGL canvas (stage px)
 const HEART_SCALE = .93;
+const DY = 40;                                // whole scene (heart, ring, texts, garden) sits 40px lower than designed
 const DEMO = /[?&]demo/.test(location.search);
 const DEMO_TIMES = [15, 16.25, 17.25, 18.5, 19.5, 20.25, 21, 21.5, 22.25, 22.75, 23.25, 23.75, 24.25, 24.75, 25.25, 25.75, 26.25, 26.75, 27.25, 27.75, 28.25, 28.75, 29.25, 29.75, 30.25, 30.75, 31.25, 31.75, 32.25, 32.75, 33.75, 34.75, 36.0];
 
@@ -185,9 +186,21 @@ buildProxies();
 /* ============================ layout / scaling ============================ */
 const stage = $('stage'), canvas = $('bg'), ctx = canvas.getContext('2d');
 let scaleK = 1;
+const safeProbe = document.createElement('div');
+safeProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+document.body.appendChild(safeProbe);
 function layout() {
   const s = Math.min(innerWidth / 384, innerHeight / 848);
   stage.style.transform = `scale(${s}) translate(-192px,-424px)`;
+  // the stage fills the screen; keep buttons and the bottom bar out of the status bar / home indicator
+  const cs = getComputedStyle(safeProbe);
+  const dbg = /[?&]safe=(\d+),(\d+)/.exec(location.search);       // ?safe=47,34 simulates an iPhone for testing
+  const stageTop = (innerHeight - 848 * s) / 2;
+  const insT = dbg ? +dbg[1] : parseFloat(cs.paddingTop) || 0, insB = dbg ? +dbg[2] : parseFloat(cs.paddingBottom) || 0;
+  const safeT = Math.max(0, insT - stageTop) / s;
+  const safeB = Math.max(0, insB - stageTop) / s;
+  stage.style.setProperty('--safeT', safeT.toFixed(1) + 'px');
+  stage.style.setProperty('--safeB', safeB.toFixed(1) + 'px');
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   scaleK = Math.min(s * dpr, 4);
   canvas.width = Math.round(384 * scaleK); canvas.height = Math.round(848 * scaleK);
@@ -676,6 +689,7 @@ function drawBg(time, dt) {
     c.beginPath(); c.arc(d.x, d.y, d.r, 0, 6.283); c.fill();
   }
 
+  c.save(); c.translate(0, DY);
   // ground below horizon
   c.beginPath(); c.moveTo(0, horizonY(0));
   for (let x = 0; x <= 384; x += 16) c.lineTo(x, horizonY(x));
@@ -766,6 +780,7 @@ function drawBg(time, dt) {
       c.beginPath(); c.arc(x, y, .9, 0, 6.283); c.fill();
     }
   }
+  c.restore();
   // rain
   if (S.rain > .01) {
     c.lineWidth = .6;
@@ -777,7 +792,7 @@ function drawBg(time, dt) {
   }
   drawFx(c, time, dt);
   // vignette
-  const v = c.createRadialGradient(192, 430, 180, 192, 430, 560);
+  const v = c.createRadialGradient(192, 430 + DY, 180, 192, 430 + DY, 560);
   v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)');
   c.fillStyle = v; c.fillRect(0, 0, 384, 848);
 }
@@ -1130,8 +1145,8 @@ let fxEmit = 0;
 function fxBurst() {
   const k = V().fx;
   if (k === 'rings') for (let i = 0; i < 4; i++) fx.push({ k: 'ring', t: -i * .35, life: 2.4, r0: 30 });
-  if (k === 'leaves') for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, sp = 60 + Math.random() * 140; fx.push({ k: 'leaf', x: CX, y: CY, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, r: 3 + Math.random() * 3, a: a, va: (Math.random() - .5) * 4, life: 3.5, drag: 1 }); }
-  if (k === 'petals') for (let i = 0; i < 60; i++) { const a = Math.random() * 6.283, sp = 50 + Math.random() * 150; fx.push({ k: 'petal', x: CX, y: CY, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, r: 2.5 + Math.random() * 2.8, a: a, va: (Math.random() - .5) * 3, life: 6, drag: 1 }); }
+  if (k === 'leaves') for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, sp = 60 + Math.random() * 140; fx.push({ k: 'leaf', x: CX, y: CY + DY, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, r: 3 + Math.random() * 3, a: a, va: (Math.random() - .5) * 4, life: 3.5, drag: 1 }); }
+  if (k === 'petals') for (let i = 0; i < 60; i++) { const a = Math.random() * 6.283, sp = 50 + Math.random() * 150; fx.push({ k: 'petal', x: CX, y: CY + DY, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, r: 2.5 + Math.random() * 2.8, a: a, va: (Math.random() - .5) * 3, life: 6, drag: 1 }); }
 }
 function drawFx(c, time, dt) {
   const k = V().fx;
@@ -1143,8 +1158,8 @@ function drawFx(c, time, dt) {
     while (fxEmit > 1) {
       fxEmit -= 1;
       if (k === 'petals') fx.push({ k: 'petal', x: Math.random() * 384, y: -10, vx: 6 + Math.random() * 14, vy: 20 + Math.random() * 24, r: 2.4 + Math.random() * 2.4, a: Math.random() * 6.28, va: (Math.random() - .5) * 2, life: 40 });
-      if (k === 'rings') fx.push({ k: 'mote', x: CX + (Math.random() - .5) * 100, y: CY + 70 - Math.random() * 110, vx: 0, vy: -(10 + Math.random() * 20), r: .7 + Math.random() * 1.3, life: 2.5 + Math.random() * 2 });
-      if (k === 'leaves') fx.push({ k: 'leaf', x: Math.random() * 384, y: 700 + Math.random() * 30, vx: (Math.random() - .5) * 10, vy: -(14 + Math.random() * 18), r: 3 + Math.random() * 2.5, a: Math.random() * 6.28, va: (Math.random() - .5) * 1.5, life: 16 });
+      if (k === 'rings') fx.push({ k: 'mote', x: CX + (Math.random() - .5) * 100, y: CY + DY + 70 - Math.random() * 110, vx: 0, vy: -(10 + Math.random() * 20), r: .7 + Math.random() * 1.3, life: 2.5 + Math.random() * 2 });
+      if (k === 'leaves') fx.push({ k: 'leaf', x: Math.random() * 384, y: 700 + DY + Math.random() * 30, vx: (Math.random() - .5) * 10, vy: -(14 + Math.random() * 18), r: 3 + Math.random() * 2.5, a: Math.random() * 6.28, va: (Math.random() - .5) * 1.5, life: 16 });
     }
   }
   const v = V();
@@ -1158,7 +1173,7 @@ function drawFx(c, time, dt) {
     if (p.k === 'ring') {
       const q = p.t / p.life, r = p.r0 + 260 * easeOutCubic(q);
       c.strokeStyle = `rgba(${v.glow},${(.5 * (1 - q)).toFixed(3)})`; c.lineWidth = 1.4 * (1 - q) + .3;
-      c.beginPath(); c.arc(CX, CY, r, 0, 6.283); c.stroke();
+      c.beginPath(); c.arc(CX, CY + DY, r, 0, 6.283); c.stroke();
       continue;
     }
     p.x += (p.vx || 0) * dt + (p.k !== 'mote' ? Math.sin(p.t * 1.6 + p.a) * 10 * dt : 0);
@@ -1214,6 +1229,7 @@ function applyTexts() {
   $('gear').setAttribute('aria-label', t.settings);
   document.documentElement.lang = lang;
   document.title = dhikrName(dhikr) + ' ×33';
+  paintBar();
   paintPanel();
 }
 let panelOpen = false;
@@ -1252,6 +1268,33 @@ function paintPanel() {
     vl.appendChild(b);
   }
 }
+const dbar = $('dbar');
+function paintBar() {
+  dbar.innerHTML = '';
+  for (const k of DHIKR_ORDER) {
+    if (!dhikrAvailable(k)) continue;
+    const b = document.createElement('button');
+    b.className = 'db' + (k === dhikr ? ' on' : '');
+    const ar = document.createElement('i'); ar.textContent = dhikrArabic(k); ar.lang = 'ar'; ar.dir = 'rtl';
+    const nm = document.createElement('span'); nm.textContent = dhikrName(k);
+    b.append(ar, nm);
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      if (k === dhikr) return;
+      dhikr = k; store.set('istighfar-dhikr', k);
+      if (panelOpen) closePanel();
+      if (sPanelOpen) closeSoundPanel();
+      restart();
+    });
+    dbar.appendChild(b);
+  }
+  // shrink labels that do not fit their cell
+  dbar.querySelectorAll('.db').forEach(b => {
+    const w = b.clientWidth - 6;
+    for (const el of b.children) { el.style.fontSize = ''; if (el.scrollWidth > w) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * w / el.scrollWidth).toFixed(2) + 'px'; }
+  });
+}
+['pointerdown', 'click'].forEach(ev => dbar.addEventListener(ev, e => e.stopPropagation()));
 function openPanel() { if (sPanelOpen) closeSoundPanel(); panelOpen = true; paintPanel(); panel.classList.remove('hidden'); }
 function closePanel() { panelOpen = false; panel.classList.add('hidden'); }
 ['pointerdown', 'click'].forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
