@@ -149,8 +149,9 @@ body { font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif; color: #E6E7EB;
 #dbar .db.on span { color: #D8DAE0; }
 
 /* Duba Clean: logo + WhatsApp link (top pill and settings card) */
-#brand { position: absolute; left: 50%; top: calc(14px + var(--safeT, 0px)); transform: translateX(-50%); height: 30px; z-index: 5;
-  display: flex; align-items: center; gap: 6px; padding: 0 5px 0 6px; border-radius: 15px; text-decoration: none;
+#brand { position: absolute; left: 50%; top: calc(14px + var(--safeT, 0px)); transform: translateX(-50%); z-index: 6; min-width: 0;
+  display: flex; flex-direction: column; align-items: stretch; border-radius: 15px; text-decoration: none; cursor: pointer; outline: none; overflow: hidden;
+  transition: min-width .28s ease, border-radius .28s ease, background-color .28s ease, box-shadow .28s ease;
   background: rgba(255,255,255,.04); border: .7px solid rgba(110,168,212,.22); -webkit-tap-highlight-color: transparent; }
 #brand img { width: 20px; height: 24px; object-fit: contain; display: block; }
 #brand .bt { display: flex; flex-direction: column; line-height: 1; gap: 2.5px; }
@@ -158,7 +159,22 @@ body { font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif; color: #E6E7EB;
 #brand .bt small { font-family: 'Montserrat', sans-serif; font-weight: 500; font-size: 6.4px; letter-spacing: .06em; color: #7FB2DA; white-space: nowrap; }
 #brand .wa { font-style: normal; width: 20px; height: 20px; border-radius: 10px; background: rgba(37,211,102,.16); color: #4ED37F; display: flex; align-items: center; justify-content: center; }
 #brand .wa svg { width: 13px; height: 13px; }
-#brand:active { background: rgba(110,168,212,.14); }
+#brand .bh { height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 5px 0 6px; }
+#brand .bh .bt { flex: 1; }
+#brand:not(.open):active { background: rgba(110,168,212,.14); }
+/* tapped: the pill grows a little and shows what the number is for + a «Перейти» button */
+#brand.open { min-width: 176px; border-radius: 16px; background: rgba(12,18,28,.86); border-color: rgba(110,168,212,.38);
+  box-shadow: 0 8px 24px rgba(0,0,0,.35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+#brand .bx { display: flex; flex-direction: column; align-items: center; gap: 4px; max-height: 0; opacity: 0; padding: 0 10px;
+  transition: max-height .28s ease, opacity .2s ease, padding .28s ease; pointer-events: none; }
+#brand.open .bx { max-height: 90px; opacity: 1; padding: 4px 10px 10px; pointer-events: auto; }
+#brand .bs { font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: #E8ECF1; white-space: nowrap; }
+#brand .bn { font-family: 'Montserrat', sans-serif; font-weight: 500; font-size: 6.4px; letter-spacing: .06em; color: #8C93A0; white-space: nowrap; }
+#brandGo { margin-top: 4px; align-self: stretch; height: 28px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: #25D366; color: #06210F; text-decoration: none; -webkit-tap-highlight-color: transparent;
+  font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
+#brandGo svg { width: 14px; height: 14px; }
+#brandGo:active { background: #1EB458; }
 .bcard { display: flex; align-items: center; gap: 11px; margin-top: 16px; padding: 10px 10px 10px 12px; border-radius: 14px; text-decoration: none;
   background: rgba(79,148,200,.08); border: .7px solid rgba(110,168,212,.3); -webkit-tap-highlight-color: transparent; }
 .bcard:active { background: rgba(79,148,200,.18); }

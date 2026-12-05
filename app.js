@@ -189,7 +189,7 @@ let scaleK = 1;
 const safeProbe = document.createElement('div');
 safeProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
 document.body.appendChild(safeProbe);
-const APP_VERSION = '5.12-c';
+const APP_VERSION = '5.13';
 const STANDALONE = /[?&]app\b/.test(location.search) || navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 if (STANDALONE) document.documentElement.classList.add('standalone');
 const viewportEl = $('viewport');
@@ -552,7 +552,7 @@ function paintSoundPanel() {
     inp.style.setProperty('--p', (Sound.vol[k] * 50).toFixed(1) + '%');
   });
 }
-function openSoundPanel() { if (panelOpen) closePanel(); sPanelOpen = true; paintSoundPanel(); sPanel.classList.remove('hidden'); }
+function openSoundPanel() { setBrand(false); if (panelOpen) closePanel(); sPanelOpen = true; paintSoundPanel(); sPanel.classList.remove('hidden'); }
 function closeSoundPanel() { sPanelOpen = false; sPanel.classList.add('hidden'); }
 ['pointerdown', 'click'].forEach(ev => sPanel.addEventListener(ev, e => e.stopPropagation()));
 sPanel.addEventListener('click', e => { if (e.target === sPanel) closeSoundPanel(); });
@@ -1391,13 +1391,26 @@ function paintBar() {
 ['pointerdown', 'click'].forEach(ev => dbar.addEventListener(ev, e => e.stopPropagation()));
 // Duba Clean: the logo opens a WhatsApp chat with a ready greeting; tapping it must not count a dhikr
 const BRAND_WA = 'https://wa.me/79679481000?text=' + encodeURIComponent('Здравствуйте! Хочу заказать чистку ковров.');
-for (const id of ['brand', 'brandCard']) {
+// the top pill: a tap only opens it (shows «Чистка ковров» + «Перейти»), the «Перейти» button opens WhatsApp
+function setBrand(open) {
+  const b = document.getElementById('brand'); if (!b) return;
+  b.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open));
+}
+function brandIsOpen() { const b = document.getElementById('brand'); return !!b && b.classList.contains('open'); }
+{
+  const b = $('brand');
+  ['pointerdown', 'pointerup'].forEach(ev => b.addEventListener(ev, e => e.stopPropagation()));
+  b.addEventListener('click', e => { e.stopPropagation(); if (!e.target.closest('#brandGo')) setBrand(!brandIsOpen()); });
+  b.addEventListener('keydown', e => { if (e.target === b && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); setBrand(!brandIsOpen()); } });
+  $('brandGo').addEventListener('click', () => setTimeout(() => setBrand(false), 600));
+}
+for (const id of ['brandGo', 'brandCard']) {
   const a = $(id); if (!a) continue;
   a.href = BRAND_WA;
   ['pointerdown', 'pointerup', 'click'].forEach(ev => a.addEventListener(ev, e => e.stopPropagation()));
   a.addEventListener('click', () => setTimeout(() => a.blur(), 0));
 }
-function openPanel() { if (sPanelOpen) closeSoundPanel(); panelOpen = true; paintPanel(); panel.classList.remove('hidden'); }
+function openPanel() { setBrand(false); if (sPanelOpen) closeSoundPanel(); panelOpen = true; paintPanel(); panel.classList.remove('hidden'); }
 function closePanel() { panelOpen = false; panel.classList.add('hidden'); }
 ['pointerdown', 'click'].forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
 $('pClose').addEventListener('click', e => { e.stopPropagation(); closePanel(); });
@@ -1438,10 +1451,11 @@ $('share').addEventListener('click', async e => {
 
 stage.addEventListener('pointerdown', e => {
   if (e.button && e.button !== 0) return;
+  if (brandIsOpen()) { setBrand(false); return; }   // a tap beside the open company card just closes it
   Sound.init();
   count();
 });
-addEventListener('keydown', e => { if (e.target.closest && e.target.closest('#brand, #brandCard')) return; if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); Sound.init(); count(); } });
+addEventListener('keydown', e => { if (e.target.closest && e.target.closest('#brand, #brandCard')) return; if (e.code === 'Escape' && brandIsOpen()) { setBrand(false); return; } if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); Sound.init(); count(); } });
 
 /* start once fonts are ready (or after a short timeout) */
 let started = false;
