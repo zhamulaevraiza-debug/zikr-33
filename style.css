@@ -162,18 +162,20 @@ body { font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif; color: #E6E7EB;
 #brand .bh { height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 5px 0 6px; }
 #brand .bh .bt { flex: 1; }
 #brand:not(.open):active { background: rgba(110,168,212,.14); }
-/* tapped: the pill grows a little and shows what the number is for + a «Перейти» button */
-#brand.open { min-width: 176px; border-radius: 16px; background: rgba(12,18,28,.86); border-color: rgba(110,168,212,.38);
+/* tapped: the pill grows a little (mostly sideways, so it stays above the Arabic text) and shows
+   what the number is for + a «Перейти» button */
+#brand.open { min-width: 240px; border-radius: 16px; background: rgba(12,18,28,.86); border-color: rgba(110,168,212,.38);
   box-shadow: 0 8px 24px rgba(0,0,0,.35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-#brand .bx { display: flex; flex-direction: column; align-items: center; gap: 4px; max-height: 0; opacity: 0; padding: 0 10px;
+#brand .bx { display: flex; flex-direction: row; align-items: center; gap: 8px; max-height: 0; opacity: 0; padding: 0 6px 0 9px;
   transition: max-height .28s ease, opacity .2s ease, padding .28s ease; pointer-events: none; }
-#brand.open .bx { max-height: 90px; opacity: 1; padding: 4px 10px 10px; pointer-events: auto; }
-#brand .bs { font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: #E8ECF1; white-space: nowrap; }
-#brand .bn { font-family: 'Montserrat', sans-serif; font-weight: 500; font-size: 6.4px; letter-spacing: .06em; color: #8C93A0; white-space: nowrap; }
-#brandGo { margin-top: 4px; align-self: stretch; height: 28px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 6px;
+#brand.open .bx { max-height: 44px; opacity: 1; padding: 3px 6px 7px 9px; pointer-events: auto; }
+#brand .bxt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+#brand .bs { font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 8.4px; letter-spacing: .16em; text-transform: uppercase; color: #E8ECF1; white-space: nowrap; }
+#brand .bn { font-family: 'Montserrat', sans-serif; font-weight: 500; font-size: 5.8px; letter-spacing: .05em; color: #8C93A0; white-space: nowrap; }
+#brandGo { flex: none; width: 92px; height: 26px; border-radius: 13px; display: flex; align-items: center; justify-content: center; gap: 5px;
   background: #25D366; color: #06210F; text-decoration: none; -webkit-tap-highlight-color: transparent;
-  font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
-#brandGo svg { width: 14px; height: 14px; }
+  font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 8.4px; letter-spacing: .1em; text-transform: uppercase; }
+#brandGo svg { width: 13px; height: 13px; }
 #brandGo:active { background: #1EB458; }
 .bcard { display: flex; align-items: center; gap: 11px; margin-top: 16px; padding: 10px 10px 10px 12px; border-radius: 14px; text-decoration: none;
   background: rgba(79,148,200,.08); border: .7px solid rgba(110,168,212,.3); -webkit-tap-highlight-color: transparent; }
@@ -189,3 +191,4 @@ body { font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif; color: #E6E7EB;
 .bcard .wa small { font-family: 'Montserrat', sans-serif; font-weight: 600; font-size: 5.2px; letter-spacing: .06em; }
 
 #diag { margin-top: 10px; text-align: center; font-size: 5px; letter-spacing: .06em; color: rgba(140,146,158,.45); font-family: 'Montserrat', sans-serif; }
+#brand:not(.open) .bx { width: 0; }   /* closed: the hidden row must not widen the pill */

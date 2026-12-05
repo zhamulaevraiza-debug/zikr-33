@@ -189,7 +189,7 @@ let scaleK = 1;
 const safeProbe = document.createElement('div');
 safeProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
 document.body.appendChild(safeProbe);
-const APP_VERSION = '5.13';
+const APP_VERSION = '5.13-b';
 const STANDALONE = /[?&]app\b/.test(location.search) || navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 if (STANDALONE) document.documentElement.classList.add('standalone');
 const viewportEl = $('viewport');
